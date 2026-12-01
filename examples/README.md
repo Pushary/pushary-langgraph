@@ -152,6 +152,8 @@ question = values.pop("question")
 created = CreatedDecision.model_validate(
     AdapterKernel("Deep Agents review").create_durable_decision(question, **values)
 )
+if created.status == "stopped":
+    raise RuntimeError("The agent was stopped in Pushary, so no review was opened.")
 saved = SavedReview(
     interrupt_id=pending.id, correlation_id=created.correlation_id, request=request,
 )

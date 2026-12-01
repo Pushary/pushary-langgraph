@@ -50,6 +50,39 @@ describe('correlated LangGraph review', () => {
       expect(await pusharyInterrupt(config, input)).toBeNull()
     }
   })
+  const stoppedReply = () => Response.json({ decisionId: 'never-stored', type: 'confirm', status: 'stopped', answered: false, handoffAction: 'stop' })
+  it('returns no approval and never polls for a stopped agent without a callback', async () => {
+    const methods: unknown[] = []
+    globalThis.fetch = (async (_url, init) => {
+      methods.push(init?.method)
+      return stoppedReply()
+    }) as typeof fetch
+    expect(await pusharyInterrupt({ ...config, timeoutMs: 5_000 }, { ...input, callbackUrl: undefined })).toBeNull()
+    expect(methods).toEqual(['POST'])
+  })
+  it('throws before pausing when the agent was stopped, so nothing waits on a decision that was never opened', async () => {
+    globalThis.fetch = (async () => stoppedReply()) as typeof fetch
+    await expect(pusharyInterrupt(config, input)).rejects.toThrow(/stopped/)
+  })
+  it('keeps an approved review resumable when the agent is stopped on the replay', async () => {
+    let stopped = false
+    globalThis.fetch = (async () => stopped ? stoppedReply() : Response.json({ decisionId: 'decision-1', status: 'pending' })) as typeof fetch
+    const saver = SqliteSaver.fromConnString(':memory:')
+    try {
+      const graph = graphFor(saver)
+      const thread = { configurable: { thread_id: 'stopped-replay' } }
+      await graph.invoke({}, thread)
+      const pending = (await graph.getState(thread)).tasks.flatMap((task) => task.interrupts)[0]
+      const resume = () => graph.invoke(new Command({ resume: { [pending!.id!]: { correlationId: 'decision-1', answer: 'yes' } } }), thread)
+      stopped = true
+      await expect(resume()).rejects.toThrow(/stopped/)
+      const halted = await graph.getState(thread)
+      expect(halted.next).toEqual(['review'])
+      expect(halted.values.answer).not.toBe('yes')
+      stopped = false
+      expect((await resume()).answer).toBe('yes')
+    } finally { saver.db.close() }
+  })
   it('preserves opaque recipient and operation identities before sending', async () => {
     const sent: Array<{ externalId: string; idempotencyKey: string }> = []
     globalThis.fetch = (async (_url, init) => {

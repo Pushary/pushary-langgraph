@@ -71,6 +71,13 @@ def sign(body: str) -> str:
     return hmac.new(SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
 
 
+class StoppedTests(unittest.TestCase):
+    def test_a_stopped_agent_gets_no_approval_from_the_blocking_path(self):
+        stopped = {"decisionId": "never-stored", "status": "stopped", "answered": False, "approved": False, "value": None}
+        with WithFakeClient(FakeClient(decisions=FakeDecisions(ask_result=stopped))):
+            self.assertIsNone(plg.pushary_interrupt("Approve?", external_id="customer"))
+
+
 class ConnectTests(unittest.TestCase):
     def test_connect_returns_universal_link(self):
         client = FakeClient(enroll_result={"universalLink": "https://pushary.com/e/tok"})

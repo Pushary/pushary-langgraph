@@ -70,7 +70,7 @@ The adapter accepts the existing subject/presentation parameters: `tool_target`,
 `actor`, `environment`, `parameters`, `presentation`, `placeholder`,
 `expires_in_seconds` and `require_reachable`. A callback parks a native interrupt;
 without it, the function blocks for the configured timeout and returns `None` unless
-a valid answered result exists. Local timeout does not cancel the remote decision.
+a valid answered result exists. Without a callback it also returns `None` when the agent was stopped. With one, the node raises instead, so the checkpoint keeps its pending interrupt and the same resume works after the stop is lifted. Local timeout does not cancel the remote decision.
 
 ## Checkpoint and callback contract
 

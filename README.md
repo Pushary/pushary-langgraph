@@ -98,8 +98,10 @@ put the interrupt before the protected action and route to that action only when
 happens to be `'yes'`; it is not authorization to run another tool.
 
 The blocking path has a bounded local wait. `pusharyInterrupt` returns `null` when
-unanswered, expired or cancelled; timeout does not cancel the remote decision. Use
-the interrupt path for a customer who might answer after the worker exits.
+unanswered, expired, cancelled or refused because the agent was stopped; timeout does not cancel the remote decision. Use
+the interrupt path for a customer who might answer after the worker exits. With a
+`callbackUrl`, a stopped agent makes the node throw instead, so the checkpoint keeps its
+pending interrupt and the same resume works after the stop is lifted.
 
 ## Durable native interrupt
 

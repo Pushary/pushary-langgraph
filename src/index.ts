@@ -1,6 +1,6 @@
 import { tool } from '@langchain/core/tools'
 import { interrupt } from '@langchain/langgraph'
-import { questionSchema, prepareReview, parseReviewAnswer, parseReviewResume, createdDecisionSchema } from './review'
+import { REVIEW_STOPPED, questionSchema, prepareReview, parseReviewAnswer, parseReviewResume, createdDecisionSchema } from './review'
 export type { PusharyInterruptResume } from './review'
 import {
   askExternalUser,
@@ -67,6 +67,7 @@ export const pusharyInterrupt = async (
     return result.status === 'answered' && result.answered ? parseReviewAnswer(result.value, reviewed) : null
   }
   const created = createdDecisionSchema.parse(await createDurableDecision(config, reviewed))
+  if (created.status === 'stopped') throw new Error(REVIEW_STOPPED)
   if (created.status === 'expired' || created.status === 'cancelled') return null
   const resumed = interrupt({
     pushary: 'decision',

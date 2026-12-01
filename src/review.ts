@@ -16,7 +16,7 @@ const reviewSchema = questionSchema.extend({
 export const createdDecisionSchema = z.object({
   decisionId: z.string().min(1),
   correlationId: z.string().min(1),
-  status: z.enum(['pending', 'answered', 'expired', 'cancelled']),
+  status: z.enum(['pending', 'answered', 'expired', 'cancelled', 'stopped']),
 })
 
 const resumeSchema = z.object({
@@ -26,6 +26,9 @@ const resumeSchema = z.object({
 })
 
 export type PusharyInterruptResume = z.input<typeof resumeSchema>
+
+export const REVIEW_STOPPED =
+  'Pushary: this agent was stopped, so this review cannot continue and nothing is approved. Resume the run after the stop is lifted.'
 
 export const prepareReview = (input: PusharyAskInput): PusharyAskInput => {
   const reviewed = { ...input, ...reviewSchema.parse(input) }

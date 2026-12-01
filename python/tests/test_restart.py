@@ -56,6 +56,37 @@ class RestartTests(unittest.TestCase):
                         callback_url="https://test.invalid/callback",
                     ))
 
+    def test_an_approved_review_stays_resumable_when_the_agent_is_stopped_on_the_replay(self):
+        decisions = FakeDecisions(create_result={"decisionId": "decision-1", "status": "pending"})
+
+        def review(_state):
+            return {"answer": pushary_interrupt(
+                "Review order", external_id="customer", idempotency_key="order-1",
+                callback_url="https://test.invalid/callback",
+            )}
+
+        thread = {"configurable": {"thread_id": "stopped-replay"}}
+        with WithFakeClient(FakeClient(decisions=decisions)), SqliteSaver.from_conn_string(":memory:") as saver:
+            graph = StateGraph(State).add_node("review", review).add_edge(START, "review").add_edge("review", END).compile(checkpointer=saver)
+            pending = graph.invoke({}, thread)["__interrupt__"][0]
+            resume = Command(resume={pending.id: {"correlationId": "decision-1", "answer": "yes"}})
+            decisions._create_result = {"decisionId": "never-stored", "status": "stopped"}
+            with self.assertRaisesRegex(RuntimeError, "stopped"):
+                graph.invoke(resume, thread)
+            halted = graph.get_state(thread)
+            self.assertEqual(halted.next, ("review",))
+            self.assertIsNone(halted.values.get("answer"))
+            decisions._create_result = {"decisionId": "decision-1", "status": "pending"}
+            self.assertEqual(graph.invoke(resume, thread)["answer"], "yes")
+
+    def test_a_stopped_agent_raises_before_pausing(self):
+        decisions = FakeDecisions(create_result={"decisionId": "never-stored", "status": "stopped"})
+        with WithFakeClient(FakeClient(decisions=decisions)), self.assertRaisesRegex(RuntimeError, "stopped"):
+            pushary_interrupt(
+                "Approve?", external_id="customer", idempotency_key="order-1",
+                callback_url="https://test.invalid/callback",
+            )
+
     def test_preserves_opaque_identity_and_rejects_invalid_recipient_before_http(self):
         decisions = FakeDecisions(create_result={"decisionId": "decision-1", "status": "expired"})
         with WithFakeClient(FakeClient(decisions=decisions)):

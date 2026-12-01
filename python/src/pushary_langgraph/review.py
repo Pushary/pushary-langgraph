@@ -49,7 +49,13 @@ class CreatedDecision(BaseModel):
     model_config = ConfigDict(strict=True)
     decision_id: str = Field(alias="decisionId", min_length=1)
     correlation_id: str = Field(alias="correlationId", min_length=1)
-    status: Literal["pending", "answered", "expired", "cancelled"]
+    status: Literal["pending", "answered", "expired", "cancelled", "stopped"]
+
+
+REVIEW_STOPPED = (
+    "Pushary: this agent was stopped, so this review cannot continue and nothing is approved. "
+    "Resume the run after the stop is lifted."
+)
 
 
 class ReviewResume(BaseModel):

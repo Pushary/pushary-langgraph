@@ -30,9 +30,9 @@ from pushary.adapters import (
     resolve_pushary_callback,
 )
 
-from .review import CreatedDecision, ReviewRequest, ReviewResume, parse_answer, parse_resume
+from .review import REVIEW_STOPPED, CreatedDecision, ReviewRequest, ReviewResume, parse_answer, parse_resume
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 
 __all__ = [
     "ReviewResume",
@@ -101,6 +101,8 @@ def pushary_interrupt(
         return parse_answer(decision.get("value"), review) if decision.get("status") == "answered" and decision.get("answered") else None
 
     created = CreatedDecision.model_validate(_kernel.create_durable_decision(question, **values, api_key=api_key, base_url=base_url))
+    if created.status == "stopped":
+        raise RuntimeError(REVIEW_STOPPED)
     if created.status in ("expired", "cancelled"):
         return None
     from langgraph.types import interrupt
