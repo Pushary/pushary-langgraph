@@ -2,6 +2,23 @@
 
 Phone approvals for LangGraph and LangChain agents. Your agent asks, your user taps Approve or Deny.
 
+Let your users approve your LangGraph or LangChain agent's next step from their phone. They tap Approve or Deny on a push titled with your product name, and the graph goes on to the protected step only after a yes.
+
+Works with LangGraph and LangChain in TypeScript (`@pushary/langgraph`) and Python (`pushary-langgraph`, in [`python/`](python/)).
+
+<p align="center">
+  <img src="https://pushary.com/press/readme/builder-approval-light.png" alt="An AI finance agent asks its user on their phone to approve sending $300 to a vendor, with Approve, Deny and Deny with note" width="720" />
+</p>
+
+[Try an approval in your browser, no account needed](https://pushary.com/try?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-langgraph) · [LangGraph docs](https://pushary.com/docs/agents/build/langgraph?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-langgraph)
+
+## Questions this answers
+
+- **How do I add a human approval step to a LangGraph graph?** Use the enforced review in [Optional ask tool vs enforced graph review](#optional-ask-tool-vs-enforced-graph-review). The graph routes to the protected step only on a confirm `'yes'`.
+- **Do my users need a Pushary account?** No. They install the free Pushary app and open your connect link once. They never sign up or pay.
+- **What happens if the user doesn't answer?** A decline, an expired question or no answer at all never reaches the protected step.
+- **Can I try it before signing up?** Yes. The [browser demo](https://pushary.com/try?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-langgraph) needs no account, and the [local example](#try-it-before-signing-up) runs with simulated answers. Real phone delivery needs a Pushary Partner plan, from $99 a month.
+
 [Integration guide](https://pushary.com/human-in-the-loop-langgraph?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-langgraph&utm_content=guide) · [Connect your customer’s phone](https://pushary.com/sign-up?from=agent&plan=partner&utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-langgraph&utm_content=partner-start) · [Report a problem](https://github.com/Pushary/pushary-langgraph/issues)
 
 Listed in the [LangChain JavaScript tools directory](https://docs.langchain.com/oss/javascript/integrations/tools/index) and [provider directory](https://docs.langchain.com/oss/javascript/integrations/providers/all_providers).
