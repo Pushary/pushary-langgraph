@@ -85,7 +85,7 @@ type/options and recipient. Its enclosing LangGraph interrupt has a separate nat
 `id`. Your application must persist both IDs with its trusted thread/tenant mapping.
 
 Verify callbacks with
-`resolve_timestamped_pushary_callback(raw_body, headers[TIMESTAMPED_SIGNATURE_HEADER], webhook_secret)`,
+`resolve_timestamped_pushary_callback(raw_body, headers.get(TIMESTAMPED_SIGNATURE_HEADER), webhook_secret)`,
 which refuses a body-only signature and a timestamp more than 300 seconds from now.
 Persist verified callbacks before acknowledgement. Keep early answers queued until the
 graph checkpoint and mapping exist. Your existing worker should serialize per thread,

@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 from typing import Literal
 
 from deepagents import create_deep_agent
@@ -23,7 +24,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, Interrupt
 from pydantic import BaseModel, ConfigDict, Field
-from pushary_langgraph import resolve_pushary_callback
+from pushary_langgraph import resolve_timestamped_pushary_callback
 from pushary_langgraph.review import ReviewRequest, parse_resume
 
 CUSTOMER = "example-customer"
@@ -109,12 +110,20 @@ def resume_review(agent: CompiledStateGraph, config: RunnableConfig, saved: Save
     return "resumed"
 
 
+def timestamped_signature(body: str, signed_at: int, secret: str) -> str:
+    digest = hmac.new(secret.encode(), f"{signed_at}.{body}".encode(), hashlib.sha256).hexdigest()
+    return f"t={signed_at},v1={digest}"
+
+
 def simulated_callback(answer: str, correlation_id: str) -> object:
     body = json.dumps({"correlationId": correlation_id, "answer": answer, "answeredAt": "2026-10-02T00:00:00Z"})
-    signature = hmac.new(b"example-webhook-secret", body.encode(), hashlib.sha256).hexdigest()
-    verified = resolve_pushary_callback(body, signature, "example-webhook-secret")
+    secret = "example-webhook-secret"
+    now = int(time.time())
+    verified = resolve_timestamped_pushary_callback(body, timestamped_signature(body, now, secret), secret)
     assert verified is not None
-    assert resolve_pushary_callback(body, "invalid", "example-webhook-secret") is None
+    body_only = hmac.new(secret.encode(), body.encode(), hashlib.sha256).hexdigest()
+    assert resolve_timestamped_pushary_callback(body, body_only, secret) is None
+    assert resolve_timestamped_pushary_callback(body, timestamped_signature(body, now - 301, secret), secret) is None
     return {"correlationId": verified["correlationId"], "answer": verified["answer"], "status": "answered"}
 
 

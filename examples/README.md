@@ -160,8 +160,9 @@ saved = SavedReview(
 ```
 
 Set `PUSHARY_API_KEY` in the server environment. Persist both `saved` and `created`
-before acknowledging callbacks. Verify the raw callback body with
-`resolve_pushary_callback`, then pass its correlation and answer with
+before acknowledging callbacks. Verify the raw callback body and its
+`Pushary-Signature` header with `resolve_timestamped_pushary_callback`, then pass
+its correlation and answer with
 `status="answered"` to `resume_review` using the same thread and checkpointer.
 Handle expiry and cancellation from authenticated decision state; unsigned
 callback bodies are not authority to resume. Keep a durable callback inbox so an
