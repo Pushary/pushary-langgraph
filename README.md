@@ -169,7 +169,9 @@ own `id`; keep both IDs. The SDK's created decision is not thrown away.
 
 The adapter does not install an HTTP route or callback inbox. Your application must:
 
-1. Verify the raw request using `resolvePusharyCallback(raw, signature, webhookSecret)`
+1. Verify the raw request using
+   `resolveTimestampedPusharyCallback(raw, request.headers.get('pushary-signature'), webhookSecret)`,
+   which refuses a body-only signature and a timestamp more than 300 seconds from now,
    and persist the verified callback before acknowledging it. Select the secret and
    tenant from trusted endpoint configuration, not callback text.
 2. Persist the association between tenant/customer, operation, thread ID, interrupt

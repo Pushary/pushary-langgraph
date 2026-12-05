@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import time
 import unittest
 from unittest.mock import patch
 
@@ -69,6 +70,11 @@ SECRET = "whsec_test"
 
 def sign(body: str) -> str:
     return hmac.new(SECRET.encode(), body.encode(), hashlib.sha256).hexdigest()
+
+
+def sign_timestamped(body: str, unix_seconds: int) -> str:
+    digest = hmac.new(SECRET.encode(), f"{unix_seconds}.{body}".encode(), hashlib.sha256).hexdigest()
+    return f"t={unix_seconds},v1={digest}"
 
 
 class StoppedTests(unittest.TestCase):
@@ -150,6 +156,34 @@ class ResolveCallbackTests(unittest.TestCase):
         body = json.dumps({"correlationId": "d2", "answer": "no", "answeredAt": ""})
         out = plg.resolve_pushary_callback(body, sign(body), SECRET)
         self.assertFalse(out["approved"])
+
+
+class ResolveTimestampedCallbackTests(unittest.TestCase):
+    BODY = json.dumps({"correlationId": "d1", "answer": "yes", "answeredAt": "", "context": "t-1"})
+
+    def test_reads_the_pushary_signature_header(self):
+        self.assertEqual(plg.TIMESTAMPED_SIGNATURE_HEADER, "Pushary-Signature")
+
+    def test_verifies_a_fresh_signature_and_folds_approved(self):
+        out = plg.resolve_timestamped_pushary_callback(self.BODY, sign_timestamped(self.BODY, int(time.time())), SECRET)
+        self.assertEqual(out["correlationId"], "d1")
+        self.assertTrue(out["approved"])
+        self.assertEqual(out["context"], "t-1")
+
+    def test_refuses_a_replay_past_the_tolerance(self):
+        stale = sign_timestamped(self.BODY, int(time.time()) - 301)
+        self.assertIsNone(plg.resolve_timestamped_pushary_callback(self.BODY, stale, SECRET))
+
+    def test_refuses_a_body_only_signature_in_the_timestamped_header(self):
+        self.assertIsNone(plg.resolve_timestamped_pushary_callback(self.BODY, sign(self.BODY), SECRET))
+
+    def test_refuses_a_signature_over_another_body(self):
+        other = json.dumps({"correlationId": "d1", "answer": "no", "answeredAt": ""})
+        forged = sign_timestamped(other, int(time.time()))
+        self.assertIsNone(plg.resolve_timestamped_pushary_callback(self.BODY, forged, SECRET))
+
+    def test_refuses_a_missing_signature(self):
+        self.assertIsNone(plg.resolve_timestamped_pushary_callback(self.BODY, None, SECRET))
 
 
 class IsAffirmativeTests(unittest.TestCase):

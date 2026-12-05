@@ -84,7 +84,9 @@ The interrupt value includes `decisionId`, `correlationId`, `operationKey`, ques
 type/options and recipient. Its enclosing LangGraph interrupt has a separate native
 `id`. Your application must persist both IDs with its trusted thread/tenant mapping.
 
-Verify callbacks with `resolve_pushary_callback(raw_body, signature, webhook_secret)`.
+Verify callbacks with
+`resolve_timestamped_pushary_callback(raw_body, headers[TIMESTAMPED_SIGNATURE_HEADER], webhook_secret)`,
+which refuses a body-only signature and a timestamp more than 300 seconds from now.
 Persist verified callbacks before acknowledgement. Keep early answers queued until the
 graph checkpoint and mapping exist. Your existing worker should serialize per thread,
 reload the current checkpoint and match its exact pending interrupt. Completed

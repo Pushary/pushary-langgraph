@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+Callbacks can be verified with replay protection. `resolve_timestamped_pushary_callback(raw_body, signature, secret)` reads the `Pushary-Signature` header (`TIMESTAMPED_SIGNATURE_HEADER`) and refuses a body-only signature or a timestamp more than 300 seconds from now, so a captured callback cannot be replayed. `resolve_pushary_callback` is unchanged: switch your callback route to the new function and header. Requires `pushary` 2.8.
+
 ## 0.5.0
 
 An agent stopped in Pushary is told it was stopped. Nothing is approved. `stopped` is a new status: an exhaustive switch on it needs one more case.
