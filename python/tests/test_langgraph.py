@@ -108,6 +108,18 @@ class AskHumanTests(unittest.TestCase):
 
 
 class PusharyInterruptTests(unittest.TestCase):
+    def test_sends_the_backup_person_on_the_blocking_and_durable_paths(self):
+        decisions = FakeDecisions(
+            ask_result={"status": "answered", "answered": True, "value": "yes"},
+            create_result={"decisionId": "d9", "status": "expired"},
+        )
+        with WithFakeClient(FakeClient(decisions=decisions)):
+            plg.pushary_interrupt("Approve?", external_id="user_1", node="n", fallback={"team": {"targetKind": "role", "targetRole": "admin"}, "afterSeconds": 300})
+            plg.pushary_interrupt("Approve?", external_id="user_1", node="n", idempotency_key="run_1",
+                                  callback_url="https://agent.example.com/hook", fallback={"team": {"targetKind": "role", "targetRole": "admin"}, "afterSeconds": 300})
+        self.assertEqual(decisions.ask_calls[0]["fallback"], {"team": {"targetKind": "role", "targetRole": "admin"}, "afterSeconds": 300})
+        self.assertEqual(decisions.create_calls[0]["fallback"], {"team": {"targetKind": "role", "targetRole": "admin"}, "afterSeconds": 300})
+
     def test_blocking_pattern_returns_value_when_answered(self):
         decisions = FakeDecisions(ask_result={"status": "answered", "answered": True, "value": "yes"})
         with WithFakeClient(FakeClient(decisions=decisions)):

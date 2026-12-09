@@ -37,7 +37,7 @@ from pushary.adapters import (
 
 from .review import REVIEW_STOPPED, CreatedDecision, ReviewRequest, ReviewResume, parse_answer, parse_resume
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 
 __all__ = [
     "ReviewResume",
@@ -94,6 +94,7 @@ def pushary_interrupt(
     placeholder: Optional[str] = None,
     expires_in_seconds: Optional[int] = None,
     require_reachable: Optional[bool] = None,
+    fallback: Optional[Dict[str, Any]] = None,
 ) -> Optional[str]:
     review = ReviewRequest(
         question=question, external_id=external_id, node=node, idempotency_key=idempotency_key,
@@ -105,10 +106,10 @@ def pushary_interrupt(
     values = review.bound_input()
     values.pop("question")
     if not callback_url:
-        decision = ask_human(question, **values, timeout_seconds=timeout_seconds, api_key=api_key, base_url=base_url)
+        decision = ask_human(question, **values, timeout_seconds=timeout_seconds, fallback=fallback, api_key=api_key, base_url=base_url)
         return parse_answer(decision.get("value"), review) if decision.get("status") == "answered" and decision.get("answered") else None
 
-    created = CreatedDecision.model_validate(_kernel.create_durable_decision(question, **values, api_key=api_key, base_url=base_url))
+    created = CreatedDecision.model_validate(_kernel.create_durable_decision(question, **values, fallback=fallback, api_key=api_key, base_url=base_url))
     if created.status == "stopped":
         raise RuntimeError(REVIEW_STOPPED)
     if created.status in ("expired", "cancelled"):
