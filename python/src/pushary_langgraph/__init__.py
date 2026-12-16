@@ -37,7 +37,7 @@ from pushary.adapters import (
 
 from .review import REVIEW_STOPPED, CreatedDecision, ReviewRequest, ReviewResume, parse_answer, parse_resume
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 
 __all__ = [
     "ReviewResume",

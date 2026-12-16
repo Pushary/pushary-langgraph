@@ -1,7 +1,7 @@
 {
   "name": "@pushary/langgraph",
-  "version": "0.7.0",
-  "description": "Phone approvals for LangGraph and LangChain agents. Your agent asks, your user taps Approve or Deny.",
+  "version": "0.7.1",
+  "description": "Phone approvals for LangGraph and LangChain agents. Your agent asks, your user taps Approve or Deny. Miss the push and Pushary can call them.",
   "author": "Pushary <business@pushary.com>",
   "homepage": "https://pushary.com/human-in-the-loop-langgraph",
   "repository": {
@@ -73,6 +73,7 @@
     "approval",
     "tool",
     "llm",
-    "tool-approval"
+    "tool-approval",
+    "phone-call"
   ]
 }
